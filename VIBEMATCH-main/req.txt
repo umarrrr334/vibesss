@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+sqlalchemy
+python-jose
+passlib
+python-multipart
+email-validator
+requests
+httpx2

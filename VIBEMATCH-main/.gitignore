@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+uvicorn.out.log
+uvicorn.err.log
+mobile/expo.out.log
+mobile/expo.err.log
+
+mobile/node_modules/
+.expo/

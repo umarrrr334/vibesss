@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VibeMatch — Music-First Matchmaking</title>
+    <meta name="description" content="Connect with people who share your exact music taste. A premium matchmaking experience using vector similarity and MusicBrainz search." />
+    <link rel="icon" href="/mobile-assets/favicon.png" />
+    
+    <!-- Premium Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <!-- Background dynamic ambient glow -->
+    <div class="ambient-glow" aria-hidden="true">
+      <div class="glow-bubble bubble-1"></div>
+      <div class="glow-bubble bubble-2"></div>
+      <div class="glow-bubble bubble-3"></div>
+    </div>
+
+    <!-- MAIN SHELL -->
+    <main class="shell">
+      <!-- HEADER TOPBAR -->
+      <header class="topbar">
+        <div class="brand">
+          <img src="/mobile-assets/icon.png" alt="VibeMatch Icon" class="brand-mark" />
+          <div>
+            <h1>VibeMatch</h1>
+            <p>Music-first compatibility</p>
+          </div>
+        </div>
+        
+        <div class="system-status">
+          <div class="status-indicator">
+            <span class="pulse-dot" id="apiStatusDot"></span>
+            <span class="status-label">API Server: <strong id="apiStatus">checking</strong></span>
+          </div>
+          <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            API Docs
+          </a>
+        </div>
+      </header>
+
+      <!-- AUTHENTICATION SCREEN (Shown when logged out) -->
+      <section id="authScreen" class="auth-screen">
+        <div class="auth-container">
+          <div class="auth-card">
+            <div class="auth-header">
+              <h2>Tune into your matches</h2>
+              <p>Find your soundtrack partner. Sign in to start swiping.</p>
+            </div>
+            
+            <div class="auth-tabs">
+              <button id="tabBtnLogin" class="auth-tab-btn active">Log In</button>
+              <button id="tabBtnRegister" class="auth-tab-btn">Create Account</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="auth-form active" onsubmit="return false;">
+              <div class="form-group">
+                <label for="emailInput">Email Address</label>
+                <div class="input-wrapper">
+                  <input id="emailInput" value="hk123@gmail.com" type="email" autocomplete="email" placeholder="name@domain.com" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="passwordInput">Password</label>
+                <div class="input-wrapper">
+                  <input id="passwordInput" value="hardik" type="password" autocomplete="current-password" placeholder="••••••••" required />
+                </div>
+              </div>
+              <button id="loginButton" type="submit" class="submit-button primary-button">
+                Open Profile Demo
+              </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="auth-form" onsubmit="return false;">
+              <div class="form-group">
+                <label for="registerNameInput">Full Name</label>
+                <div class="input-wrapper">
+                  <input id="registerNameInput" type="text" placeholder="John Doe" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="registerEmailInput">Email Address</label>
+                <div class="input-wrapper">
+                  <input id="registerEmailInput" type="email" placeholder="john@example.com" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="registerPasswordInput">Password (min 6 characters)</label>
+                <div class="input-wrapper">
+                  <input id="registerPasswordInput" type="password" placeholder="••••••••" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="registerBioInput">Bio / Music Vibe</label>
+                <div class="input-wrapper">
+                  <input id="registerBioInput" type="text" placeholder="Indie folk enthusiast and vinyl collector" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="registerCityInput">City</label>
+                <div class="input-wrapper">
+                  <input id="registerCityInput" type="text" placeholder="New York" />
+                </div>
+              </div>
+              <button id="registerButton" type="submit" class="submit-button primary-button">
+                Create & Connect
+              </button>
+            </form>
+
+            <p id="sessionMessage" class="session-message"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- APP CONTENT DASHBOARD (Shown when logged in) -->
+      <section id="appDashboard" class="app-dashboard hidden">
+        <!-- USER PROFILE HUD -->
+        <div class="profile-hud">
+          <div class="user-meta">
+            <div class="user-avatar" id="userAvatar">VM</div>
+            <div>
+              <h3 id="welcomeTitle">Loading profile...</h3>
+              <p id="userLocation">City location</p>
+            </div>
+          </div>
+          
+          <!-- NAVIGATION TABS -->
+          <nav class="nav-tabs">
+            <button class="nav-tab active" data-target="discoverTab">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"></path><path d="M12 7v5l3 3"></path></svg>
+              Discover
+            </button>
+            <button class="nav-tab" data-target="musicTasteTab">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+              Music Setup
+              <span id="profileCompleteBadge" class="badge-dot"></span>
+            </button>
+            <button class="nav-tab" data-target="insightsTab">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"></path><path d="M18 20V4"></path><path d="M6 20v-4"></path></svg>
+              Vibe Insights
+            </button>
+          </nav>
+
+          <button id="logoutButton" class="ghost-button logout-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            Sign out
+          </button>
+        </div>
+
+        <!-- MAIN TABPANEL CONTENT -->
+        <div class="tab-panel-container">
+          <!-- DISCOVER TAB -->
+          <div id="discoverTab" class="tab-content active">
+            <div class="discover-layout">
+              <div class="left-deck">
+                <!-- Swipe Cards Container -->
+                <div class="swipe-container">
+                  <!-- CARD INCOMPLETE WARNING -->
+                  <div id="incompleteTasteWarning" class="card-warning hidden">
+                    <div class="warning-icon">🎧</div>
+                    <h3>Setup your music taste first</h3>
+                    <p>Before matching with others, you need to select at least 3 artists and 4 songs in the Music Taste section so we can build your vector representation.</p>
+                    <button class="primary-button go-setup-btn">Go to Music Setup</button>
+                  </div>
+
+                  <!-- ACTIVE CANDIDATE CARD -->
+                  <article id="candidateCard" class="candidate-card">
+                    <div class="candidate-header">
+                      <div class="similarity-score-badge">
+                        <svg class="progress-ring" width="56" height="56">
+                          <circle class="progress-ring-bg" stroke="rgba(255,255,255,0.06)" stroke-width="4" fill="transparent" r="24" cx="28" cy="28"/>
+                          <circle id="scoreRing" class="progress-ring-fill" stroke="var(--mint)" stroke-width="4" fill="transparent" r="24" cx="28" cy="28" stroke-dasharray="150.79" stroke-dashoffset="150.79"/>
+                        </svg>
+                        <span id="candidateScore">--%</span>
+                      </div>
+                      <div class="candidate-stats-meta">
+                        <span class="badge">VIBE COMPATIBLE</span>
+                        <span id="candidateCounts" class="card-sub">music profile</span>
+                      </div>
+                    </div>
+
+                    <div class="candidate-body">
+                      <h2 id="candidateName">Loading matches...</h2>
+                      <p id="candidateCity" class="candidate-city"></p>
+                      <p id="candidateReason" class="candidate-reason">
+                        Please wait while we connect to the server database.
+                      </p>
+                      
+                      <!-- Shared signals block -->
+                      <div class="shared-signals-section">
+                        <h4>Shared Overlaps</h4>
+                        <div id="sharedSignals" class="chip-row"></div>
+                      </div>
+                    </div>
+
+                    <div class="action-row">
+                      <button id="passButton" class="action-btn pass-btn" title="Pass">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        Pass
+                      </button>
+                      <button id="likeButton" class="action-btn like-btn" title="Like">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                        Like
+                      </button>
+                      <button id="superLikeButton" class="action-btn superlike-btn" title="Super Like">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        Super Like
+                      </button>
+                    </div>
+                  </article>
+                </div>
+              </div>
+
+              <!-- Spin visualizer -->
+              <div class="right-visualizer">
+                <div class="visualizer-container">
+                  <div class="vinyl-sleeve">
+                    <div class="vinyl-record" id="vinylRecord">
+                      <div class="vinyl-grooves"></div>
+                      <div class="vinyl-label" id="vinylLabel">
+                        <div class="label-center"></div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="wave-stack-wrapper">
+                    <p class="wave-caption">DYNAMIC MUSIC VIBE FREQUENCY</p>
+                    <div class="wave-stack" id="waveStack">
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lower dashboard lists -->
+            <div class="lower-dashboard-grid">
+              <div class="queue-panel panel">
+                <div class="panel-header-simple">
+                  <h3>Candidate Queue</h3>
+                  <span id="matchCount" class="count-badge">0</span>
+                </div>
+                <p class="panel-subtitle">Available compatible profiles waiting for your vote.</p>
+                <div id="matchList" class="queue-list">
+                  <p class="empty-status">Queue empty.</p>
+                </div>
+              </div>
+
+              <div class="matches-panel panel">
+                <div class="panel-header-simple">
+                  <h3>Mutual Connections</h3>
+                  <span id="mutualCount" class="count-badge">0</span>
+                </div>
+                <p class="panel-subtitle">Congratulations! These people liked you back.</p>
+                <div id="mutualList" class="mutual-list">
+                  <p class="empty-status">No mutual connections yet. Try swiping on more profiles!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MUSIC SETUP TAB -->
+          <div id="musicTasteTab" class="tab-content">
+            <div class="taste-grid">
+              <!-- Current Profile Status & Items -->
+              <div class="taste-column panel current-taste-panel">
+                <div class="taste-header-summary">
+                  <h2>My Music Taste Profile</h2>
+                  <p>Choose your music fingerprint. We construct vectors based on artist genre tags and song elements.</p>
+                  
+                  <div class="overall-progress">
+                    <div class="progress-labels">
+                      <span>Onboarding Completeness</span>
+                      <strong id="tasteCompletenessPct">0%</strong>
+                    </div>
+                    <div class="progress-track">
+                      <div id="tasteProgressFill" class="progress-bar-fill"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Artists selection -->
+                <div class="taste-section">
+                  <div class="section-title-row">
+                    <h3>Selected Artists</h3>
+                    <span id="artistStatus" class="quota-counter">Artists: 0/5</span>
+                  </div>
+                  <div class="meter">
+                    <div id="artistMeter" class="meter-fill artist-fill"></div>
+                  </div>
+                  <div id="addedArtistsList" class="selected-items-list">
+                    <p class="empty-status-small">No artists selected yet. Use the search database to add at least 3.</p>
+                  </div>
+                </div>
+
+                <!-- Tracks selection -->
+                <div class="taste-section">
+                  <div class="section-title-row">
+                    <h3>Selected Tracks</h3>
+                    <span id="trackStatus" class="quota-counter">Songs: 0/7</span>
+                  </div>
+                  <div class="meter">
+                    <div id="trackMeter" class="meter-fill track-fill"></div>
+                  </div>
+                  <div id="addedTracksList" class="selected-items-list">
+                    <p class="empty-status-small">No tracks selected yet. Use the search database to add at least 4.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Database Search Column -->
+              <div class="taste-column panel search-database-panel">
+                <h2>Browse & Add Music</h2>
+                <p class="section-desc">Search artists and songs verified by the MusicBrainz API database.</p>
+
+                <!-- Tabs to choose search type -->
+                <div class="search-type-tabs">
+                  <button id="searchTabBtnArtists" class="search-tab-btn active">Search Artists</button>
+                  <button id="searchTabBtnTracks" class="search-tab-btn">Search Songs</button>
+                </div>
+
+                <!-- Artist Search Form -->
+                <div id="artistSearchBlock" class="search-block active">
+                  <div class="search-input-row">
+                    <input type="text" id="artistSearchInput" placeholder="Enter artist name (e.g. Radiohead, Billie Eilish)" />
+                    <button id="artistSearchButton" class="search-action-btn primary-button">Search</button>
+                  </div>
+                  <div id="artistSearchResults" class="search-results-list">
+                    <p class="search-tip">Type above and click Search to look up artists...</p>
+                  </div>
+                </div>
+
+                <!-- Track Search Form -->
+                <div id="trackSearchBlock" class="search-block">
+                  <div class="search-input-row">
+                    <input type="text" id="trackSearchInput" placeholder="Enter song title (e.g. Creep, Bad Guy)" />
+                    <button id="trackSearchButton" class="search-action-btn primary-button">Search</button>
+                  </div>
+                  <div id="trackSearchResults" class="search-results-list">
+                    <p class="search-tip">Type above and click Search to look up songs...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIBE INSIGHTS TAB -->
+          <div id="insightsTab" class="tab-content">
+            <div class="insights-grid">
+              <!-- Left Column: Metrics and Swiping habits -->
+              <div class="insights-column panel">
+                <h2>Vibe Profile Stats</h2>
+                <p class="panel-subtitle">Behavioral logs calculated in real-time from swipe logs.</p>
+                
+                <div class="metrics-grid">
+                  <div class="metric-card">
+                    <span class="metric-val" id="insightTotalSwipes">0</span>
+                    <span class="metric-lbl">Total Swipes</span>
+                  </div>
+                  <div class="metric-card">
+                    <span class="metric-val" id="insightLikes">0</span>
+                    <span class="metric-lbl">Likes Sent</span>
+                  </div>
+                  <div class="metric-card">
+                    <span class="metric-val" id="insightPasses">0</span>
+                    <span class="metric-lbl">Passes Sent</span>
+                  </div>
+                  <div class="metric-card">
+                    <span class="metric-val" id="insightSuperLikes">0</span>
+                    <span class="metric-lbl">Super Likes</span>
+                  </div>
+                  <div class="metric-card">
+                    <span class="metric-val" id="insightLikesReceived">0</span>
+                    <span class="metric-lbl">Likes Received</span>
+                  </div>
+                  <div class="metric-card">
+                    <span class="metric-val" id="insightMutuals">0</span>
+                    <span class="metric-lbl">Mutual Matches</span>
+                  </div>
+                </div>
+
+                <div class="selectivity-card">
+                  <div class="selectivity-info">
+                    <h4>Selectivity Rate</h4>
+                    <p class="panel-subtitle">Percentage of candidates you pass on. Higher means more selective.</p>
+                  </div>
+                  <div class="selectivity-meter-wrapper">
+                    <div class="selectivity-percentage" id="insightSelectivityPct">0%</div>
+                    <div class="selectivity-track">
+                      <div id="insightSelectivityFill" class="selectivity-fill"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Column: Vector representations -->
+              <div class="insights-column panel">
+                <h2>Music Vector Embeddings</h2>
+                <p class="panel-subtitle">Visual representation of your multidimensional taste profile.</p>
+
+                <div class="vector-section">
+                  <h3>Behavior Affinity Vector</h3>
+                  <p class="panel-subtitle">Represents how you interact with candidate swipes.</p>
+                  <div id="behaviorVectorGraph" class="vector-graph">
+                    <!-- Dynamic Bars will appear here -->
+                  </div>
+                </div>
+
+                <div class="vector-section">
+                  <h3>Music Fingerprint Vector (Primary Dimensions)</h3>
+                  <p class="panel-subtitle">First 8 dimensions of your high-dimensional genre and artist vector.</p>
+                  <div id="musicVectorGraph" class="vector-graph">
+                    <!-- Dynamic Bars will appear here -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Global Toast Alert -->
+    <div id="toastAlert" class="toast-alert hidden"></div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
